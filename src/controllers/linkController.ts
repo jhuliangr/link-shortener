@@ -4,7 +4,6 @@ import { QRService } from '../services/qrService';
 import {
   CreateLinkRequest,
   GenerateAndDownloadQRRequest,
-  GenerateQRRequest,
   LinkResponse,
 } from '../models/Link';
 import { ERROR_MESSAGES } from '../constants';
@@ -29,7 +28,7 @@ async function shortenLink(req: Request, res: Response): Promise<void> {
     const response: LinkResponse = {
       originalUrl: shortenedLink.originalUrl,
       shortUrl: shortenedLink.shortUrl,
-      qrCode: `${shortenedLink.shortUrl}/api/links/qr`,
+      qrCode: `${shortenedLink.shortUrl.replace('/r/',"/")}/qr`,
       shortCode: shortenedLink.shortCode,
       createdAt: shortenedLink.createdAt,
     };
@@ -98,27 +97,6 @@ async function getLinkStats(req: Request, res: Response): Promise<void> {
   }
 }
 
-async function generateQRCode(req: Request, res: Response): Promise<void> {
-  try {
-    const { url }: GenerateQRRequest = req.body;
-
-    if (!url) {
-      res.status(400).json({ error: ERROR_MESSAGES.required });
-      return;
-    }
-
-    const qrCode = qrService.generateQRCode(url);
-
-    res.json({
-      url,
-      qrCode,
-      format: 'base64',
-    });
-  } catch (error: any) {
-    res.status(400).json({ error: error.message });
-  }
-}
-
 async function generateAndDownloadQR(
   req: Request,
   res: Response,
@@ -150,7 +128,6 @@ export default {
   shortenLink,
   redirectLink,
   getLinkStats,
-  generateQRCode,
   downloadQRCode,
   generateAndDownloadQR,
 };

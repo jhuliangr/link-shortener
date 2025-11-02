@@ -13,6 +13,4 @@ router.get('/r/:code', LinkController.redirectLink);
 
 router.get('/stats/:code', LinkController.getLinkStats);
 
-router.post('/qr', LinkController.generateQRCode);
-
 export default router;
