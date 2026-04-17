@@ -27,7 +27,7 @@ export class QRService {
       });
       return qrBuffer as Buffer<ArrayBufferLike>;
     } catch (error) {
-      throw new Error('Error generando QR code');
+      throw new Error(ERROR_MESSAGES.error_on_qr);
     }
   }
 }
