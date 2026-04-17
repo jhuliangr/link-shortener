@@ -1,85 +1,105 @@
-## URL Shortener API
+# URL Shortener API
 
-An Express.js application for shortening URLs and generating QR codes.
+A lightweight Express.js + TypeScript API for shortening URLs and generating QR codes.
 
-### 📋 Description
+## Description
 
-This API allows shortening long URLs, generating QR codes for links, redirecting to original URLs, and obtaining statistics for shortened links.
+This service turns long URLs into short, shareable codes, redirects visitors to the original destination, tracks click counts, and generates downloadable QR codes — either for an existing shortened link or for any arbitrary URL.
 
-### 🚀 Features
+> **Note:** links are stored in-memory. Data is cleared when the server restarts.
 
-<ul>
-  <li>
-    URL shortening
-  </li>
-  <li>
-    QR code generation
-  </li>
-  <li>
-    Link redirection
-  </li>
-  <li>
-    Link statistics
-  </li>
-  <li>
-    Support for custom codes
-  </li>
-</ul>
+## Features
 
-### 📦 Installation
+- URL shortening with auto-generated or custom codes
+- QR code generation (PNG download)
+- Link redirection with click tracking
+- Link statistics (clicks, creation date, original URL)
+- URL validation and collision detection on custom codes
+- Security headers via Helmet and CORS enabled
+
+## Tech Stack
+
+- **Runtime:** Node.js + TypeScript
+- **Framework:** Express 4
+- **ID generation:** nanoid
+- **QR codes:** qr-image
+- **URL validation:** valid-url
+- **Security:** helmet, cors
+- **Package manager:** pnpm
+
+## Installation
 
 ```bash
 # Clone the repository
 git clone https://github.com/jhuliangr/link-shortener.git
+cd link-shortener
 
 # Install dependencies
 pnpm install
 
-# Configure environment variables
+# Create your local environment file
 cp .env.example .env
-
 ```
 
-### ⚙️ Configuration
+## Configuration
 
-Create a **.env** file with the following variables:
+Edit the `.env` file:
 
 ```bash
+NODE_ENV=development
 PORT=3000
-DATABASE_URL=your_database_connection_string
 BASE_URL=http://localhost:3000
 ```
 
-### 🛠️ Usage
+| Variable   | Description                                    | Default                 |
+| ---------- | ---------------------------------------------- | ----------------------- |
+| `NODE_ENV` | Runtime environment                            | `development`           |
+| `PORT`     | Port the HTTP server listens on                | `3000`                  |
+| `BASE_URL` | Public base URL used when building short links | `http://localhost:3000` |
 
-Start the application
+## Usage
 
 ```bash
-# Development
+# Development (hot reload)
 pnpm dev
 
-# Production
-npm start
+# Build for production
+pnpm build
+
+# Run the compiled output
+pnpm start
 ```
 
-## 📚 Endpoints
+Once running, the API is mounted under `/api/links` and a health check is available at `/health`.
 
-### 1. Shorten URL
+## Endpoints
 
-**POST** /api/links/shorten
+### Health check
 
-Shortens a URL and generates a QR code.
+**GET** `/health`
 
-#### Body:
+Returns `{ status: "OK" }` when the server is up.
+
+---
+
+### 1. Shorten a URL
+
+**POST** `/api/links/shorten`
+
+Creates a short link and returns the associated QR code URL.
+
+**Body**
 
 ```json
 {
   "url": "https://example.com/very-long-path",
-  "customCode": "custom-code" // Optional
+  "customCode": "my-code"
 }
 ```
 
-#### Response:
+`customCode` is optional. If omitted, a random code is generated.
+
+**Response — `201 Created`**
 
 ```json
 {
@@ -87,58 +107,89 @@ Shortens a URL and generates a QR code.
   "shortUrl": "http://localhost:3000/api/links/r/abc123",
   "qrCode": "http://localhost:3000/api/links/abc123/qr",
   "shortCode": "abc123",
-  "createdAt": "2023-01-01T00:00:00.000Z"
+  "createdAt": "2026-01-01T00:00:00.000Z"
 }
 ```
 
-### 2. Redirect Link
+**Errors**
 
-**GET** /api/links/r/:code
+- `400` — missing URL, invalid URL, or custom code already taken.
 
-Redirects to the original URL using the short code.
+---
 
-**Example:** GET /api/links/r/abc123
+### 2. Redirect
 
-### 3. Download QR for Shortened Link
+**GET** `/api/links/r/:code`
 
-**GET** /api/links/:code/qr
+Redirects to the original URL and increments the click counter.
 
-Downloads the QR code of an existing shortened link.
+**Example:** `GET /api/links/r/abc123` → `302` to the stored destination.
 
-**Example:** GET /api/links/abc123/qr
+---
 
-### 4. Generate and Download Custom QR
+### 3. Download QR for a shortened link
 
-**POST** /api/links/qr/download
+**GET** `/api/links/:code/qr`
 
-Generates and downloads a QR code for any URL.
+Streams the QR code for an existing short link as `image/png`.
 
-#### Body:
+**Example:** `GET /api/links/abc123/qr`
+
+---
+
+### 4. Generate and download a custom QR
+
+**POST** `/api/links/qr/download`
+
+Generates a QR code for any URL (does **not** create a short link).
+
+**Body**
 
 ```json
 {
   "url": "https://any-url.com",
-  "filename": "my-qr" // Optional, default: "qrcode"
+  "filename": "my-qr"
 }
 ```
 
-### 5. Get Statistics
+`filename` is optional. Default: `qrcode`.
 
-**GET** /api/links/stats/:code
+Response: PNG file download.
 
-Gets statistics for a shortened link.
+---
 
-**Example:** GET /api/links/stats/abc123
+### 5. Link statistics
 
-#### Response:
+**GET** `/api/links/stats/:code`
+
+Returns metadata and click count for a shortened link.
+
+**Response**
 
 ```json
 {
-  "shortCode": "abc123",
+  "id": "V1StGXR8_Z5jdHi6B-myT",
   "originalUrl": "https://example.com/very-long-path",
+  "shortCode": "abc123",
   "shortUrl": "http://localhost:3000/api/links/r/abc123",
-  "clickCount": 15,
-  "createdAt": "2023-01-01T00:00:00.000Z",
-  "lastAccessed": "2023-01-15T10:30:00.000Z"
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "clicks": 15
 }
 ```
+
+## Project Structure
+
+```
+src/
+├── constants/       # Shared error messages and constants
+├── controllers/     # Express request handlers
+├── models/          # TypeScript interfaces
+├── routes/          # Route definitions
+├── services/        # Core business logic (shortening, QR)
+├── utils/           # URL validation and code generation
+└── main.ts          # App entry point
+```
+
+## License
+
+MIT

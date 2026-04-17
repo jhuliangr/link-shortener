@@ -1,33 +1,31 @@
 import qr from 'qr-image';
 import { ERROR_MESSAGES } from '../constants';
+import { HttpError } from '../errors/HttpError';
 
 export class QRService {
   generateQRCode(url: string): string {
     try {
-      const qr_png = qr.imageSync(url, { type: 'png' });
-      return qr_png.toString('base64');
-    } catch (error) {
-      throw new Error(ERROR_MESSAGES.error_on_qr);
+      const qrPng = qr.imageSync(url, { type: 'png' });
+      return qrPng.toString('base64');
+    } catch {
+      throw HttpError.internal(ERROR_MESSAGES.qr_generation_failed);
     }
   }
 
   generateQRCodeSVG(url: string): string {
     try {
-      const qr_svg = qr.imageSync(url, { type: 'svg' });
-      return qr_svg.toString();
-    } catch (error) {
-      throw new Error(ERROR_MESSAGES.error_on_svg);
+      const qrSvg = qr.imageSync(url, { type: 'svg' });
+      return qrSvg.toString();
+    } catch {
+      throw HttpError.internal(ERROR_MESSAGES.qr_svg_generation_failed);
     }
   }
-  generateQRCodeBuffer(url: string): Buffer<ArrayBufferLike> {
+
+  generateQRCodeBuffer(url: string): Buffer {
     try {
-      const qrBuffer = qr.imageSync(url, {
-        type: 'png',
-        size: 10,
-      });
-      return qrBuffer as Buffer<ArrayBufferLike>;
-    } catch (error) {
-      throw new Error('Error generando QR code');
+      return qr.imageSync(url, { type: 'png', size: 10 }) as Buffer;
+    } catch {
+      throw HttpError.internal(ERROR_MESSAGES.qr_generation_failed);
     }
   }
 }

@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import { ShortenerService } from '../services/shortenerService';
 import { QRService } from '../services/qrService';
 import {
@@ -7,17 +7,21 @@ import {
   LinkResponse,
 } from '../models/Link';
 import { ERROR_MESSAGES } from '../constants';
+import { HttpError } from '../errors/HttpError';
 
 const shortenerService = new ShortenerService();
 const qrService = new QRService();
 
-async function shortenLink(req: Request, res: Response): Promise<void> {
+async function shortenLink(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
   try {
     const { url, customCode }: CreateLinkRequest = req.body;
 
     if (!url) {
-      res.status(400).json({ error: ERROR_MESSAGES.required });
-      return;
+      throw HttpError.badRequest(ERROR_MESSAGES.url_required);
     }
 
     const shortenedLink = await shortenerService.createShortLink({
@@ -28,28 +32,25 @@ async function shortenLink(req: Request, res: Response): Promise<void> {
     const response: LinkResponse = {
       originalUrl: shortenedLink.originalUrl,
       shortUrl: shortenedLink.shortUrl,
-      qrCode: `${shortenedLink.shortUrl.replace('/r/',"/")}/qr`,
+      qrCode: `${shortenedLink.shortUrl.replace('/r/', '/')}/qr`,
       shortCode: shortenedLink.shortCode,
       createdAt: shortenedLink.createdAt,
     };
 
     res.status(201).json(response);
-  } catch (error: any) {
-    res.status(400).json({ error: error.message });
+  } catch (error) {
+    next(error);
   }
 }
 
-async function downloadQRCode(req: Request, res: Response): Promise<void> {
+async function downloadQRCode(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
   try {
     const { code } = req.params;
-
     const link = await shortenerService.getLinkStats(code);
-
-    if (!link) {
-      res.status(404).json({ error: ERROR_MESSAGES.not_found });
-      return;
-    }
-
     const qrBuffer = qrService.generateQRCodeBuffer(link.shortUrl);
 
     res.setHeader('Content-Type', 'image/png');
@@ -60,53 +61,49 @@ async function downloadQRCode(req: Request, res: Response): Promise<void> {
     res.setHeader('Content-Length', qrBuffer.length);
 
     res.send(qrBuffer);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error) {
+    next(error);
   }
 }
 
-async function redirectLink(req: Request, res: Response): Promise<void> {
+async function redirectLink(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
   try {
     const { code } = req.params;
     const originalUrl = await shortenerService.getOriginalUrl(code);
-
-    if (!originalUrl) {
-      res.status(404).json({ error: ERROR_MESSAGES.not_found });
-      return;
-    }
-
     res.redirect(originalUrl);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error) {
+    next(error);
   }
 }
 
-async function getLinkStats(req: Request, res: Response): Promise<void> {
+async function getLinkStats(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
   try {
     const { code } = req.params;
     const stats = await shortenerService.getLinkStats(code);
-
-    if (!stats) {
-      res.status(404).json({ error: ERROR_MESSAGES.not_found });
-      return;
-    }
-
     res.json(stats);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error) {
+    next(error);
   }
 }
 
 async function generateAndDownloadQR(
   req: Request,
   res: Response,
+  next: NextFunction,
 ): Promise<void> {
   try {
     const { url, filename = 'qrcode' }: GenerateAndDownloadQRRequest = req.body;
 
     if (!url) {
-      res.status(400).json({ error: 'URL es requerida' });
-      return;
+      throw HttpError.badRequest(ERROR_MESSAGES.url_required);
     }
 
     const qrBuffer = qrService.generateQRCodeBuffer(url);
@@ -119,8 +116,8 @@ async function generateAndDownloadQR(
     res.setHeader('Content-Length', qrBuffer.length);
 
     res.send(qrBuffer);
-  } catch (error: any) {
-    res.status(400).json({ error: error.message });
+  } catch (error) {
+    next(error);
   }
 }
 
