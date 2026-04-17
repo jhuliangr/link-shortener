@@ -23,19 +23,9 @@ export class QRService {
 
   generateQRCodeBuffer(url: string): Buffer {
     try {
-<<<<<<< HEAD
       return qr.imageSync(url, { type: 'png', size: 10 }) as Buffer;
     } catch {
       throw HttpError.internal(ERROR_MESSAGES.qr_generation_failed);
-=======
-      const qrBuffer = qr.imageSync(url, {
-        type: 'png',
-        size: 10,
-      });
-      return qrBuffer as Buffer<ArrayBufferLike>;
-    } catch (error) {
-      throw new Error(ERROR_MESSAGES.error_on_qr);
->>>>>>> 7b7512fde78e3b1eb244c8f433721c759c1e93e6
     }
   }
 }
